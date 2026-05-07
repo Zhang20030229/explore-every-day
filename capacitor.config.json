@@ -1,0 +1,9 @@
+{
+  "appId": "com.byai.timelineplanner",
+  "appName": "时序规划",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

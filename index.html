@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4ede0" />
+    <meta name="description" content="一个适合在手机上使用的可视化时间管理应用，用时间轴安排每天的日程。" />
+    <title>时序规划</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-glow page-glow-a"></div>
+    <div class="page-glow page-glow-b"></div>
+
+    <div class="app-shell">
+      <!-- ===== 日程 Tab ===== -->
+      <div id="tabSchedule" class="tab-content active">
+        <header class="hero-panel glass-panel">
+          <div class="hero-copy">
+            <p class="eyebrow">Visual Daily Planner</p>
+            <h1>时序规划</h1>
+            <p class="hero-text">
+              把一天排成一张可视化时间地图。点击时间轴就能快速新增事项，专注块、会议、运动和生活安排都能一眼看清。
+            </p>
+          </div>
+
+          <div class="hero-actions">
+            <button class="button-primary" type="button" data-action="add-task">新增日程</button>
+            <button class="button-secondary" type="button" data-action="today">回到今天</button>
+          </div>
+        </header>
+
+        <main class="dashboard">
+          <section class="glass-panel control-panel">
+            <div class="date-nav">
+              <button class="icon-button" type="button" data-action="prev-day" aria-label="前一天">&#8249;</button>
+
+              <div class="date-summary">
+                <p id="selectedDateLabel" class="date-title"></p>
+                <label class="date-input-wrap" for="selectedDateInput">
+                  <span>切换日期</span>
+                  <input id="selectedDateInput" type="date" />
+                </label>
+              </div>
+
+              <button class="icon-button" type="button" data-action="next-day" aria-label="后一天">&#8250;</button>
+            </div>
+
+            <div class="control-actions">
+              <button class="button-secondary" type="button" data-action="copy-previous">复制前一天安排</button>
+              <button class="button-secondary" type="button" data-action="load-demo">载入演示日程</button>
+            </div>
+
+            <div class="quick-template-wrap">
+              <p class="section-kicker">快速模板</p>
+              <div id="quickTemplates" class="quick-template-list"></div>
+            </div>
+          </section>
+
+          <section class="summary-grid">
+            <article class="glass-panel summary-card">
+              <p class="summary-label">已安排时长</p>
+              <strong id="busyHoursValue" class="summary-value">0h</strong>
+              <span id="busyHoursHint" class="summary-hint">今天还是空白的</span>
+            </article>
+
+            <article class="glass-panel summary-card">
+              <p class="summary-label">剩余弹性</p>
+              <strong id="freeHoursValue" class="summary-value">24h</strong>
+              <span id="freeHoursHint" class="summary-hint">可以继续安排</span>
+            </article>
+
+            <article class="glass-panel summary-card">
+              <p class="summary-label">专注时间</p>
+              <strong id="focusHoursValue" class="summary-value">0h</strong>
+              <span id="focusHoursHint" class="summary-hint">适合放深度工作</span>
+            </article>
+
+            <article class="glass-panel summary-card">
+              <p class="summary-label">下一个安排</p>
+              <strong id="nextTaskValue" class="summary-value summary-value-small">自由安排</strong>
+              <span id="nextTaskHint" class="summary-hint">还没有下一项任务</span>
+            </article>
+
+            <article class="glass-panel rhythm-card">
+              <div class="rhythm-copy">
+                <p class="section-kicker">节奏总览</p>
+                <h2>一天的占用分布</h2>
+                <p id="capacityMessage" class="rhythm-text">空闲时间很多，适合安排 2 到 3 个高价值任务。</p>
+              </div>
+              <div id="capacityBar" class="capacity-bar" aria-label="一天占用分布"></div>
+            </article>
+          </section>
+
+          <section class="content-grid">
+            <article class="glass-panel timeline-card">
+              <div class="section-head">
+                <div>
+                  <p class="section-kicker">日视图时间轴</p>
+                  <h2>拖动浏览整天安排</h2>
+                </div>
+                <p class="section-note">点击空白时间可以快速新增，点击任务块可以直接编辑。</p>
+              </div>
+
+              <div class="timeline-scroll" id="timelineScroll">
+                <div class="timeline-board">
+                  <div id="timeMarks" class="timeline-hours"></div>
+                  <div id="timelineLane" class="timeline-lane" aria-label="时间轴"></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="glass-panel agenda-card">
+              <div class="section-head">
+                <div>
+                  <p class="section-kicker">任务清单</p>
+                  <h2>按时间顺序整理</h2>
+                </div>
+                <p id="agendaHint" class="section-note">保持节奏清晰，避免堆叠太多碎片任务。</p>
+              </div>
+
+              <ul id="taskList" class="task-list"></ul>
+            </article>
+          </section>
+        </main>
+      </div>
+
+      <!-- ===== 分析 Tab ===== -->
+      <div id="tabAnalysis" class="tab-content" hidden>
+        <header class="hero-panel glass-panel">
+          <div class="hero-copy">
+            <p class="eyebrow">Health Insights</p>
+            <h1>身心分析</h1>
+            <p class="hero-text">将华为手环健康数据与日程关联，了解每项任务中你的身体状态和情绪变化。</p>
+          </div>
+        </header>
+
+        <main class="dashboard analysis-dashboard">
+          <section class="glass-panel control-panel">
+            <div class="date-nav">
+              <button class="icon-button" type="button" data-action="prev-day" aria-label="前一天">&#8249;</button>
+              <div class="date-summary">
+                <p id="analysisDateLabel" class="date-title"></p>
+              </div>
+              <button class="icon-button" type="button" data-action="next-day" aria-label="后一天">&#8250;</button>
+            </div>
+          </section>
+
+          <!-- 数据导入区 -->
+          <section class="glass-panel import-card">
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">数据导入</p>
+                <h2>上传华为健康数据</h2>
+              </div>
+              <p class="section-note">从华为运动健康网页版 (health.huawei.com) 导出 CSV 文件后上传。</p>
+            </div>
+
+            <div class="import-actions">
+              <label class="button-primary import-label">
+                上传 CSV 文件
+                <input id="csvFileInput" type="file" accept=".csv,.txt" hidden />
+              </label>
+              <button class="button-secondary" type="button" data-action="load-demo-health">载入演示数据</button>
+            </div>
+
+            <div id="importStatus" class="import-status" hidden></div>
+
+            <div id="healthDataTags" class="health-data-tags"></div>
+          </section>
+
+          <!-- 健康指标卡片 -->
+          <section id="healthSummaryGrid" class="health-summary-grid" hidden>
+          </section>
+
+          <!-- 情绪概览 -->
+          <section id="emotionOverviewCard" class="glass-panel" hidden>
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">Emotion Insight</p>
+                <h2>今日情绪概览</h2>
+              </div>
+              <p class="section-note">基于心率和压力数据智能推断每项任务中的情绪状态。</p>
+            </div>
+            <div id="emotionOverviewBody"></div>
+          </section>
+
+          <!-- 心率时间线 -->
+          <section id="heartRateTimelineCard" class="glass-panel timeline-card" hidden>
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">Heart Rate Timeline</p>
+                <h2>全天心率变化</h2>
+              </div>
+            </div>
+            <div id="heartRateChart" class="heart-rate-chart"></div>
+          </section>
+
+          <!-- 任务-身体关联 -->
+          <section id="taskHealthCard" class="glass-panel agenda-card" hidden>
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">Task-Body Correlation</p>
+                <h2>任务与身体状态关联</h2>
+              </div>
+              <p class="section-note">查看每项任务执行期间的心率、压力等身体指标变化。</p>
+            </div>
+            <div id="taskHealthList" class="task-health-list"></div>
+          </section>
+        </main>
+      </div>
+
+      <!-- ===== 报告 Tab ===== -->
+      <div id="tabReport" class="tab-content" hidden>
+        <header class="hero-panel glass-panel">
+          <div class="hero-copy">
+            <p class="eyebrow">AI Daily Report</p>
+            <h1>每日身心报告</h1>
+            <p class="hero-text">AI 结合心理学与社会学知识，深度分析你每天的身心状态。</p>
+          </div>
+          <div class="hero-actions">
+            <button class="button-primary" type="button" data-action="generate-report">生成今日报告</button>
+            <button class="button-secondary" type="button" data-action="open-settings">设置</button>
+          </div>
+        </header>
+
+        <main class="dashboard report-dashboard">
+          <section class="glass-panel control-panel">
+            <div class="date-nav">
+              <button class="icon-button" type="button" data-action="prev-day" aria-label="前一天">&#8249;</button>
+              <div class="date-summary">
+                <p id="reportDateLabel" class="date-title"></p>
+              </div>
+              <button class="icon-button" type="button" data-action="next-day" aria-label="后一天">&#8250;</button>
+            </div>
+          </section>
+
+          <section id="reportLoadingCard" class="glass-panel report-card" hidden>
+            <div class="report-loading">
+              <div class="loading-spinner"></div>
+              <p>AI 正在分析你的日程和健康数据，请稍候...</p>
+            </div>
+          </section>
+
+          <section id="reportContentCard" class="glass-panel report-card" hidden>
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">Daily Insight</p>
+                <h2 id="reportTitle">今日身心报告</h2>
+              </div>
+              <p id="reportGeneratedAt" class="section-note"></p>
+            </div>
+            <div id="reportBody" class="report-body"></div>
+          </section>
+
+          <section id="reportEmptyCard" class="glass-panel report-card">
+            <div class="report-empty">
+              <p class="section-kicker">No Report Yet</p>
+              <h2>还没有今日报告</h2>
+              <p>点击上方"生成今日报告"按钮，AI 将分析你的日程安排和健康数据，生成个性化身心分析报告。</p>
+              <p class="report-tip">提示：需要先有日程安排和健康数据才能生成有价值的分析。</p>
+            </div>
+          </section>
+
+          <section id="reportHistoryCard" class="glass-panel report-card" hidden>
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">History</p>
+                <h2>历史报告</h2>
+              </div>
+            </div>
+            <ul id="reportHistoryList" class="report-history-list"></ul>
+          </section>
+        </main>
+      </div>
+
+      <!-- ===== 衣帽间 Tab ===== -->
+      <div id="tabWardrobe" class="tab-content" hidden>
+        <header class="hero-panel glass-panel">
+          <div class="hero-copy">
+            <p class="eyebrow">My Closet</p>
+            <h1>衣帽间</h1>
+            <p class="hero-text">电子化管理你的衣橱，按季节分类浏览，AI 智能穿搭建议。</p>
+          </div>
+          <div class="hero-actions">
+            <button class="button-primary" type="button" data-action="add-clothing">添加衣物</button>
+            <button class="button-secondary" type="button" data-action="add-outfit">记录穿搭</button>
+          </div>
+        </header>
+
+        <main class="dashboard wardrobe-dashboard">
+          <section class="glass-panel season-filter-card">
+            <div id="wardrobeSeasonTabs" class="season-tabs">
+              <button class="season-tab active" data-season="all">全部</button>
+              <button class="season-tab" data-season="spring">&#127800; 春</button>
+              <button class="season-tab" data-season="summer">&#9728;&#65039; 夏</button>
+              <button class="season-tab" data-season="autumn">&#127810; 秋</button>
+              <button class="season-tab" data-season="winter">&#10052;&#65039; 冬</button>
+            </div>
+          </section>
+
+          <section id="wardrobeStatsGrid" class="wardrobe-stats-grid"></section>
+
+          <section class="glass-panel wardrobe-filter-card">
+            <div id="wardrobeCategoryTabs" class="category-tabs"></div>
+            <select id="wardrobeSort" class="wardrobe-sort">
+              <option value="newest">最新添加</option>
+              <option value="most-worn">最多穿着</option>
+              <option value="least-worn">最少穿着</option>
+              <option value="category">按分类</option>
+            </select>
+          </section>
+
+          <section class="glass-panel wardrobe-section">
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">My Clothes</p>
+                <h2>我的衣物 <span id="wardrobeClothingCount">(0)</span></h2>
+              </div>
+            </div>
+            <p id="wardrobeEmpty" class="wardrobe-empty" hidden>衣橱还是空的，点击上方“添加衣物”开始管理你的衣橱吧。</p>
+            <div id="wardrobeGrid" class="wardrobe-grid"></div>
+          </section>
+
+          <section class="glass-panel wardrobe-section">
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">Outfit Log</p>
+                <h2>穿搭记录</h2>
+              </div>
+            </div>
+            <p id="outfitEmpty" class="wardrobe-empty">还没有穿搭记录，点击“记录穿搭”来保存你的搭配方案。</p>
+            <div id="outfitList" class="outfit-list"></div>
+          </section>
+
+          <section class="glass-panel wardrobe-ai-card">
+            <div class="section-head">
+              <div>
+                <p class="section-kicker">AI Stylist</p>
+                <h2>智能穿搭建议</h2>
+              </div>
+              <p class="section-note">AI 根据你的衣橱和场合推荐搭配方案</p>
+            </div>
+            <div class="wardrobe-ai-controls">
+              <select id="outfitOccasion" class="wardrobe-occasion-select">
+                <option value="日常通勤">日常通勤</option>
+                <option value="休闲周末">休闲周末</option>
+                <option value="运动健身">运动健身</option>
+                <option value="约会聚会">约会聚会</option>
+                <option value="商务正式">商务正式</option>
+                <option value="旅行出游">旅行出游</option>
+                <option value="居家休闲">居家休闲</option>
+                <option value="拍照打卡">拍照打卡</option>
+              </select>
+              <button class="button-primary" type="button" data-action="generate-outfit">生成穿搭建议</button>
+            </div>
+            <div id="outfitLoadingCard" class="report-loading" hidden>
+              <div class="loading-spinner"></div>
+              <p>AI 正在分析你的衣橱，请稍候...</p>
+            </div>
+            <div id="outfitSuggestion" class="outfit-suggestion" hidden></div>
+          </section>
+        </main>
+      </div>
+
+      <!-- ===== 底部导航 ===== -->
+      <nav class="bottom-nav glass-panel">
+        <button class="nav-item active" data-tab="schedule">
+          <span class="nav-icon">&#128197;</span>
+          <span class="nav-label">日程</span>
+        </button>
+        <button class="nav-item" data-tab="analysis">
+          <span class="nav-icon">&#128147;</span>
+          <span class="nav-label">分析</span>
+        </button>
+        <button class="nav-item" data-tab="report">
+          <span class="nav-icon">&#129302;</span>
+          <span class="nav-label">报告</span>
+        </button>
+        <button class="nav-item" data-tab="wardrobe">
+          <span class="nav-icon">&#128090;</span>
+          <span class="nav-label">衣帽间</span>
+        </button>
+      </nav>
+    </div>
+
+    <dialog id="taskDialog" class="task-dialog">
+      <form id="taskForm" class="task-form">
+        <div class="dialog-head">
+          <div>
+            <p class="section-kicker">任务编辑器</p>
+            <h2 id="dialogTitle">新增日程</h2>
+          </div>
+          <button class="icon-button dialog-close" id="closeDialogButton" type="button" aria-label="close">&times;</button>
+        </div>
+
+        <input id="taskIdInput" type="hidden" />
+
+        <label class="field">
+          <span>标题</span>
+          <input id="taskTitleInput" name="title" type="text" maxlength="40" placeholder="例如：完成设计稿初版" required />
+        </label>
+
+        <label class="field">
+          <span>日期</span>
+          <input id="taskDateInput" name="date" type="date" required />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>开始时间</span>
+            <input id="taskStartInput" name="start" type="time" step="900" required />
+          </label>
+
+          <label class="field">
+            <span>结束时间</span>
+            <input id="taskEndInput" name="end" type="time" step="900" required />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>分类</span>
+          <select id="taskCategoryInput" name="category"></select>
+        </label>
+
+        <label class="field field-checkbox">
+          <input id="taskDoneInput" name="done" type="checkbox" />
+          <span>这项任务已经完成</span>
+        </label>
+
+        <label class="field">
+          <span>备注</span>
+          <textarea id="taskNoteInput" name="note" rows="4" maxlength="120" placeholder="写下提醒、地点或你希望保持的节奏"></textarea>
+        </label>
+
+        <p id="formMessage" class="form-message" role="alert"></p>
+
+        <div class="dialog-actions">
+          <button class="button-secondary" id="deleteTaskButton" type="button">删除</button>
+          <div class="dialog-actions-right">
+            <button class="button-secondary" id="cancelTaskButton" type="button">取消</button>
+            <button class="button-primary" type="submit">保存安排</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="settingsDialog" class="task-dialog">
+      <form id="settingsForm" class="task-form">
+        <div class="dialog-head">
+          <div>
+            <p class="section-kicker">Settings</p>
+            <h2>AI 设置</h2>
+          </div>
+          <button class="icon-button dialog-close" id="closeSettingsButton" type="button" aria-label="close">&times;</button>
+        </div>
+
+        <label class="field">
+          <span>智谱 GLM API Key</span>
+          <input id="glmApiKeyInput" name="apiKey" type="password" placeholder="请输入你的 API Key" />
+          <small class="field-hint">前往 open.bigmodel.cn 获取 API Key（glm-4-flash 模型免费使用）</small>
+        </label>
+
+        <label class="field">
+          <span>模型选择</span>
+          <select id="glmModelInput" name="model">
+            <option value="glm-4-flash">GLM-4-Flash（免费）</option>
+            <option value="glm-4">GLM-4（标准）</option>
+            <option value="glm-4-plus">GLM-4-Plus（高级）</option>
+            <option value="glm-4-long">GLM-4-Long（长文本）</option>
+          </select>
+        </label>
+
+        <div class="dialog-actions">
+          <div class="dialog-actions-right">
+            <button class="button-secondary" id="cancelSettingsButton" type="button">取消</button>
+            <button class="button-primary" type="submit">保存设置</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="clothingDialog" class="task-dialog">
+      <form id="clothingForm" class="task-form">
+        <div class="dialog-head">
+          <div>
+            <p class="section-kicker">Clothing Editor</p>
+            <h2 id="clothingDialogTitle">添加衣物</h2>
+          </div>
+          <button class="icon-button dialog-close" id="closeClothingDialog" type="button" aria-label="close">&times;</button>
+        </div>
+
+        <input id="clothingIdInput" type="hidden" />
+
+        <div class="clothing-image-area">
+          <div id="clothingImagePreview" class="clothing-image-preview" hidden>
+            <img id="clothingImagePreviewImg" class="clothing-preview-img" src="" alt="preview" />
+            <button class="icon-button clothing-image-remove" type="button" data-action="remove-clothing-image" title="移除图片">&times;</button>
+          </div>
+          <label id="clothingImageUploadLabel" class="clothing-image-upload">
+            <input id="clothingImageInput" type="file" accept="image/*" capture="environment" hidden />
+            <span class="upload-icon">&#128247;</span>
+            <span>拍照或选择图片</span>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>名称 *</span>
+          <input id="clothingNameInput" type="text" maxlength="40" placeholder="例如：白色棉质T恤" required />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>分类</span>
+            <select id="clothingCategoryInput">
+              <option value="top">上装</option>
+              <option value="bottom">下装</option>
+              <option value="dress">连衣裙</option>
+              <option value="coat">外套</option>
+              <option value="shoes">鞋子</option>
+              <option value="bag">包包</option>
+              <option value="accessory">配饰</option>
+              <option value="other">其他</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>细分类</span>
+            <select id="clothingSubCategoryInput"></select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>适用季节</span>
+          <div id="clothingSeasonChecks" class="pill-check-group">
+            <label class="pill-check"><input type="checkbox" value="spring" checked /><span>&#127800; 春</span></label>
+            <label class="pill-check"><input type="checkbox" value="summer" checked /><span>&#9728;&#65039; 夏</span></label>
+            <label class="pill-check"><input type="checkbox" value="autumn" checked /><span>&#127810; 秋</span></label>
+            <label class="pill-check"><input type="checkbox" value="winter" checked /><span>&#10052;&#65039; 冬</span></label>
+          </div>
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>颜色</span>
+            <input id="clothingColorInput" type="text" maxlength="20" placeholder="白色、黑色..." />
+          </label>
+          <label class="field">
+            <span>品牌</span>
+            <input id="clothingBrandInput" type="text" maxlength="30" placeholder="品牌名称" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>尺码</span>
+          <input id="clothingSizeInput" type="text" maxlength="10" placeholder="S/M/L/XL/38..." />
+        </label>
+
+        <label class="field">
+          <span>标签</span>
+          <input id="clothingTagsInput" type="text" maxlength="60" placeholder="用逗号分隔，例如：通勤, 休闲, 舒适" />
+          <small class="field-hint">多个标签用逗号分隔</small>
+        </label>
+
+        <label class="field">
+          <span>购物链接</span>
+          <input id="clothingLinkInput" type="url" placeholder="https://..." />
+          <small class="field-hint">粘贴商品购买链接</small>
+        </label>
+
+        <label class="field">
+          <span>备注</span>
+          <textarea id="clothingNoteInput" rows="3" maxlength="120" placeholder="购买日期、搭配心得等"></textarea>
+        </label>
+
+        <p id="clothingFormMessage" class="form-message" role="alert"></p>
+
+        <div class="dialog-actions">
+          <button class="button-secondary" id="deleteClothingButton" type="button" hidden>删除</button>
+          <div class="dialog-actions-right">
+            <button class="button-secondary" id="cancelClothingButton" type="button">取消</button>
+            <button class="button-primary" type="submit">保存衣物</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="outfitDialog" class="task-dialog">
+      <form id="outfitForm" class="task-form">
+        <div class="dialog-head">
+          <div>
+            <p class="section-kicker">Outfit Editor</p>
+            <h2>记录穿搭</h2>
+          </div>
+          <button class="icon-button dialog-close" id="closeOutfitDialog" type="button" aria-label="close">&times;</button>
+        </div>
+
+        <label class="field">
+          <span>穿搭名称 *</span>
+          <input id="outfitNameInput" type="text" maxlength="30" placeholder="例如：春日通勤穿搭" required />
+        </label>
+
+        <label class="field">
+          <span>适用季节</span>
+          <div id="outfitSeasonChecks" class="pill-check-group">
+            <label class="pill-check"><input type="checkbox" value="spring" /><span>&#127800; 春</span></label>
+            <label class="pill-check"><input type="checkbox" value="summer" /><span>&#9728;&#65039; 夏</span></label>
+            <label class="pill-check"><input type="checkbox" value="autumn" /><span>&#127810; 秋</span></label>
+            <label class="pill-check"><input type="checkbox" value="winter" /><span>&#10052;&#65039; 冬</span></label>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>场合</span>
+          <select id="outfitOccasionInput">
+            <option value="">请选择</option>
+            <option value="日常通勤">日常通勤</option>
+            <option value="休闲周末">休闲周末</option>
+            <option value="运动健身">运动健身</option>
+            <option value="约会聚会">约会聚会</option>
+            <option value="商务正式">商务正式</option>
+            <option value="旅行出游">旅行出游</option>
+            <option value="居家休闲">居家休闲</option>
+            <option value="拍照打卡">拍照打卡</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>选择衣物 *</span>
+          <small class="field-hint">至少选择 2 件衣物组成一套穿搭</small>
+        </label>
+        <div id="outfitSelectedItems" class="outfit-selected-items"></div>
+        <div id="outfitItemPicker" class="outfit-item-picker"></div>
+
+        <label class="field">
+          <span>备注</span>
+          <textarea id="outfitNoteInput" rows="3" maxlength="120" placeholder="搭配心得、适合的天气等"></textarea>
+        </label>
+
+        <p id="outfitFormMessage" class="form-message" role="alert"></p>
+
+        <div class="dialog-actions">
+          <div class="dialog-actions-right">
+            <button class="button-secondary" id="cancelOutfitButton" type="button">取消</button>
+            <button class="button-primary" type="submit">保存穿搭</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

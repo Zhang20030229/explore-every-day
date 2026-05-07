@@ -1,0 +1,22 @@
+{
+  "name": "timeline-planner-pwa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mobile-first visual time management app for daily scheduling.",
+  "scripts": {
+    "build": "node scripts/build-web.js",
+    "start": "node server.js",
+    "start:www": "node server.js www",
+    "cap:sync": "npm.cmd run build && npx.cmd cap sync",
+    "cap:android": "npm.cmd run build && npx.cmd cap sync android",
+    "cap:open": "npx.cmd cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@playwright/test": "^1.59.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
